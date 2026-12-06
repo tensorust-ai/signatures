@@ -172,6 +172,25 @@ mod tests {
     }
 
     #[test]
+    fn test_sign_with_context_rejects_wrong_length_opt_rand() {
+        let mut rng = rand::rng();
+        let sk = SigningKey::<Shake128f>::new(&mut rng);
+        for len in [0, 15, 17, 32] {
+            let opt_rand = [0u8; 32];
+            assert!(
+                sk.try_sign_with_context(b"msg", b"", Some(&opt_rand[..len]))
+                    .is_err()
+            );
+        }
+        let sig = sk
+            .try_sign_with_context(b"msg", b"", Some(&[0u8; 16]))
+            .unwrap();
+        sk.verifying_key()
+            .try_verify_with_context(b"msg", b"", &sig)
+            .unwrap();
+    }
+
+    #[test]
     fn test_sign_verify_wrong_context() {
         let mut rng = rand::rng();
         let sk = SigningKey::<Shake128f>::new(&mut rng);

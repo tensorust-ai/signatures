@@ -177,7 +177,7 @@ impl<P: ParameterSet> SigningKey<P> {
     /// Implements [slh-sign] as defined in FIPS-205, using a context string.
     /// Context strings must be 255 bytes or less.
     /// # Errors
-    /// Returns an error if the context string is too long.
+    /// Returns an error if the context string is too long, or if `opt_rand` is not `P::N` bytes.
     pub fn try_sign_with_context(
         &self,
         msg: &[u8],
@@ -195,6 +195,9 @@ impl<P: ParameterSet> SigningKey<P> {
     ) -> Result<Signature<P>, Error> {
         let ctx_len = u8::try_from(ctx.len()).map_err(|_| Error::new())?;
         let ctx_len_bytes = ctx_len.to_be_bytes();
+        if opt_rand.is_some_and(|rand| rand.len() != P::N::USIZE) {
+            return Err(Error::new());
+        }
 
         let ctx_msg = [&[&[0], &ctx_len_bytes, ctx], msg];
         Ok(self.raw_slh_sign_internal(&ctx_msg, opt_rand))
